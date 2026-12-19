@@ -21,7 +21,7 @@ export default function Contact() {
     if (data._honey) return; // bots fill the hidden field
     setStatus({ state: 'sending', text: 'Sending...' });
     try {
-      const res = await fetch(`https://formsubmit.co/ajax/${person.email}`, {
+      const res = await fetch(`https://formsubmit.co/ajax/${person.supportEmail}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
@@ -41,7 +41,7 @@ export default function Contact() {
       setStatus({ state: 'sent', text: 'Thanks, your message has been sent. I will get back to you soon.' });
     } catch {
       const body = `${data.message}\n\n${data.name}\n${data.email}${data.phone ? `\n${data.phone}` : ''}`;
-      const mailto = `mailto:${person.email}?subject=${encodeURIComponent(data.subject || `Hello from ${data.name}`)}&body=${encodeURIComponent(body)}`;
+      const mailto = `mailto:${person.supportEmail}?subject=${encodeURIComponent(data.subject || `Hello from ${data.name}`)}&body=${encodeURIComponent(body)}`;
       setStatus({ state: 'error', text: 'The message could not be sent right now.', mailto });
     }
   };
@@ -109,7 +109,7 @@ export default function Contact() {
                 {status.mailto && (
                   <>
                     {' '}
-                    <a href={status.mailto} className="underline underline-offset-4 hover:text-bone">Email me directly</a> or write to {person.email}.
+                    <a href={status.mailto} className="underline underline-offset-4 hover:text-bone">Email me directly</a> or write to {person.supportEmail}.
                   </>
                 )}
               </p>
