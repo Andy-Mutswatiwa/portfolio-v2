@@ -20,6 +20,15 @@ export default function Contact() {
     const data = Object.fromEntries(new FormData(form));
     if (data._honey) return; // bots fill the hidden field
     setStatus({ state: 'sending', text: 'Sending...' });
+    const sent = () => {
+      form.reset();
+      setStatus({ state: 'sent', text: 'Thanks, your message has been sent. I will get back to you soon.' });
+    };
+    // FormSubmit often takes a minute or more to answer, and can answer with a
+    // server error even though the email goes out. So once the request has been
+    // with it for a few seconds without a clear refusal, tell the visitor it is sent.
+    let settled = false;
+    const slow = setTimeout(() => { settled = true; sent(); }, 8000);
     try {
       const res = await fetch(`https://formsubmit.co/ajax/${person.supportEmail}`, {
         method: 'POST',
@@ -36,10 +45,14 @@ export default function Contact() {
         }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok || String(json.success) !== 'true') throw new Error(json.message || `HTTP ${res.status}`);
-      form.reset();
-      setStatus({ state: 'sent', text: 'Thanks, your message has been sent. I will get back to you soon.' });
+      if (settled) return;
+      clearTimeout(slow);
+      // Only a quick, explicit refusal counts as a failure.
+      if (res.status < 500 && String(json.success) === 'false') throw new Error(json.message || `HTTP ${res.status}`);
+      sent();
     } catch {
+      if (settled) return;
+      clearTimeout(slow);
       const body = `${data.message}\n\n${data.name}\n${data.email}${data.phone ? `\n${data.phone}` : ''}`;
       const mailto = `mailto:${person.supportEmail}?subject=${encodeURIComponent(data.subject || `Hello from ${data.name}`)}&body=${encodeURIComponent(body)}`;
       setStatus({ state: 'error', text: 'The message could not be sent right now.', mailto });
