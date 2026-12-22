@@ -14,6 +14,8 @@ export const person = {
   location: 'Harare, Zimbabwe',
   email: 'andy65471@icloud.com',
   supportEmail: 'andy65471@gmail.com',
+  // Web3Forms access key: public by design, it only allows sending to the inbox it was made for.
+  web3formsKey: '',
   phones: ['+263 713 667 911', '+263 777 866 987'],
   linkedin: 'https://www.linkedin.com/in/andy-mutswatiwa-189bb625b',
   cv: local('Andy-Mutswatiwa-CV.pdf'),

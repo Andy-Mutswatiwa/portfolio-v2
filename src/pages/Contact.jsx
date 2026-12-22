@@ -13,46 +13,36 @@ const FIELDS = [
 export default function Contact() {
   const [status, setStatus] = useState({ state: 'idle', text: '' });
 
-  // The site is static, so FormSubmit relays the form to the inbox by email.
+  // The site is static, so Web3Forms relays the form to the inbox by email.
   const send = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     if (data._honey) return; // bots fill the hidden field
     setStatus({ state: 'sending', text: 'Sending...' });
-    const sent = () => {
-      form.reset();
-      setStatus({ state: 'sent', text: 'Thanks, your message has been sent. I will get back to you soon.' });
-    };
-    // FormSubmit often takes a minute or more to answer, and can answer with a
-    // server error even though the email goes out. So once the request has been
-    // with it for a few seconds without a clear refusal, tell the visitor it is sent.
-    let settled = false;
-    const slow = setTimeout(() => { settled = true; sent(); }, 8000);
     try {
-      const res = await fetch(`https://formsubmit.co/ajax/${person.supportEmail}`, {
+      if (!person.web3formsKey) throw new Error('Web3Forms access key is not set');
+      const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
+          access_key: person.web3formsKey,
+          subject: data.subject ? `Portfolio: ${data.subject}` : `Portfolio message from ${data.name}`,
+          from_name: 'Portfolio contact form',
+          replyto: data.email,
           name: data.name,
           email: data.email,
           phone: data.phone || '-',
           message: data.message,
-          _subject: data.subject ? `Portfolio: ${data.subject}` : `Portfolio message from ${data.name}`,
-          _replyto: data.email,
-          _template: 'table',
-          _captcha: 'false',
         }),
+        signal: AbortSignal.timeout(20000),
       });
-      const json = await res.json().catch(() => ({}));
-      if (settled) return;
-      clearTimeout(slow);
-      // Only a quick, explicit refusal counts as a failure.
-      if (res.status < 500 && String(json.success) === 'false') throw new Error(json.message || `HTTP ${res.status}`);
-      sent();
-    } catch {
-      if (settled) return;
-      clearTimeout(slow);
+      const json = await res.json();
+      if (!res.ok || json.success !== true) throw new Error(json.message || `HTTP ${res.status}`);
+      form.reset();
+      setStatus({ state: 'sent', text: 'Thanks, your message has been sent. I will get back to you soon.' });
+    } catch (err) {
+      console.error('Contact form:', err);
       const body = `${data.message}\n\n${data.name}\n${data.email}${data.phone ? `\n${data.phone}` : ''}`;
       const mailto = `mailto:${person.supportEmail}?subject=${encodeURIComponent(data.subject || `Hello from ${data.name}`)}&body=${encodeURIComponent(body)}`;
       setStatus({ state: 'error', text: 'The message could not be sent right now.', mailto });
