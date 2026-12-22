@@ -15,7 +15,7 @@ export const person = {
   email: 'andy65471@icloud.com',
   supportEmail: 'andy65471@gmail.com',
   // Web3Forms access key: public by design, it only allows sending to the inbox it was made for.
-  web3formsKey: '',
+  web3formsKey: '1c104c7c-bf75-4201-b36f-f1d170d6ad2c',
   phones: ['+263 713 667 911', '+263 777 866 987'],
   linkedin: 'https://www.linkedin.com/in/andy-mutswatiwa-189bb625b',
   cv: local('Andy-Mutswatiwa-CV.pdf'),
